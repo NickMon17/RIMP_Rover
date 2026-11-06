@@ -343,6 +343,56 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &30892176
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 30892178}
+  - component: {fileID: 30892177}
+  m_Layer: 0
+  m_Name: GameManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &30892177
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 30892176}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbc6b1d801992434d95c37373eb99e5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameManager
+  orderName: "\u041F\u0438\u0446\u0446\u0430 \xAB\u041C\u0430\u0440\u0433\u0430\u0440\u0438\u0442\u0430\xBB \u0438 \u043A\u0430\u043A\u0430\u043E"
+  orderNumber: 0
+  targetTime: 90
+  targetChargePercent: 40
+  fallHeight: -10
+  lockCursor: 1
+--- !u!4 &30892178
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 30892176}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &64428625
 GameObject:
   m_ObjectHideFlags: 0
@@ -488,6 +538,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7570f5b143ca627418451523502a7472, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObstacle
+  breakDuration: 0.25
 --- !u!136 &64953075
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -1046,7 +1097,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResourcePickup
   resourceValue: 1
+  chargeBonus: 8
   rotationSpeed: 90
+  bobHeight: 0.15
+  bobSpeed: 2
 --- !u!1 &218433594
 GameObject:
   m_ObjectHideFlags: 0
@@ -1400,7 +1454,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResourcePickup
   resourceValue: 1
+  chargeBonus: 8
   rotationSpeed: 90
+  bobHeight: 0.15
+  bobSpeed: 2
 --- !u!1 &286174055
 GameObject:
   m_ObjectHideFlags: 0
@@ -1770,6 +1827,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7570f5b143ca627418451523502a7472, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObstacle
+  breakDuration: 0.25
 --- !u!136 &301931602
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -2013,7 +2071,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9998d43163ad52d428c17cfa9ea9be71, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: -0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9998d43163ad52d428c17cfa9ea9be71, type: 3}
       propertyPath: m_LocalRotation.x
@@ -2021,7 +2079,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9998d43163ad52d428c17cfa9ea9be71, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9998d43163ad52d428c17cfa9ea9be71, type: 3}
       propertyPath: m_LocalRotation.z
@@ -2104,6 +2162,16 @@ MonoBehaviour:
   moveSpeed: 5
   reverseSpeed: 2.5
   turnSpeed: 100
+  acceleration: 10
+  deceleration: 14
+  brakeDeceleration: 28
+  turnInPlace: 1
+  stepHeight: 0.3
+  maxCharge: 100
+  drainPerMeter: 0.3
+  idleDrainPerSecond: 0.05
+  lowChargePercent: 20
+  lowChargeSpeedFactor: 0.6
 --- !u!54 &318167365
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -2417,13 +2485,29 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   target: {fileID: 318167363}
+  pivotHeight: 1
   distance: 7
-  height: 4
-  smoothSpeed: 5
   minDistance: 3
   maxDistance: 12
   zoomSpeed: 3
   zoomSmoothSpeed: 5
+  mouseSensitivity: 0.15
+  gamepadSensitivity: 160
+  invertY: 0
+  startPitch: 20
+  minPitch: -5
+  maxPitch: 70
+  autoRecenter: 1
+  recenterDelay: 2
+  recenterSpeed: 2.5
+  followSharpness: 12
+  collisionMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  collisionRadius: 0.3
+  collisionPadding: 0.15
+  minCollisionDistance: 0.6
+  findClearViewOnStart: 1
 --- !u!1 &349835242
 GameObject:
   m_ObjectHideFlags: 0
@@ -3454,7 +3538,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResourcePickup
   resourceValue: 1
+  chargeBonus: 8
   rotationSpeed: 90
+  bobHeight: 0.15
+  bobSpeed: 2
 --- !u!1 &529051233
 GameObject:
   m_ObjectHideFlags: 0
@@ -3825,6 +3912,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7570f5b143ca627418451523502a7472, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObstacle
+  breakDuration: 0.25
 --- !u!136 &620611635
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -4178,6 +4266,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7570f5b143ca627418451523502a7472, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObstacle
+  breakDuration: 0.25
 --- !u!136 &708818299
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -5919,6 +6008,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7570f5b143ca627418451523502a7472, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObstacle
+  breakDuration: 0.25
 --- !u!136 &967164622
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -6384,6 +6474,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7570f5b143ca627418451523502a7472, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObstacle
+  breakDuration: 0.25
 --- !u!136 &1041605531
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -6736,6 +6827,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7570f5b143ca627418451523502a7472, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObstacle
+  breakDuration: 0.25
 --- !u!136 &1112956829
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -7218,6 +7310,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7570f5b143ca627418451523502a7472, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObstacle
+  breakDuration: 0.25
 --- !u!136 &1181004323
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -8900,7 +8993,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 373985efb5d2aef40a36a3e470846343, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FinishZone
-  finishText: {fileID: 917275576}
+  destinationName: "1-\u044F \u041A\u0440\u0430\u0441\u043D\u043E\u0430\u0440\u043C\u0435\u0439\u0441\u043A\u0430\u044F \u0443\u043B., \u0434. 1"
+  markerHeight: 2.5
 --- !u!1 &1542178372
 GameObject:
   m_ObjectHideFlags: 0
@@ -9252,6 +9346,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7570f5b143ca627418451523502a7472, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObstacle
+  breakDuration: 0.25
 --- !u!1 &1568160451
 GameObject:
   m_ObjectHideFlags: 0
@@ -9398,6 +9493,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7570f5b143ca627418451523502a7472, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObstacle
+  breakDuration: 0.25
 --- !u!136 &1623807251
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -9958,7 +10054,6 @@ GameObject:
   - component: {fileID: 1690473710}
   - component: {fileID: 1690473709}
   - component: {fileID: 1690473714}
-  - component: {fileID: 1690473713}
   m_Layer: 0
   m_Name: Upgrade
   m_TagString: Untagged
@@ -10059,20 +10154,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1690473713
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1690473708}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e854a959a22ba7f4c95827f4ec90c2c6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UpgradePickup
-  requiredResources: 3
-  rotationSpeed: 90
 --- !u!114 &1690473714
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10231,6 +10312,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7570f5b143ca627418451523502a7472, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakableObstacle
+  breakDuration: 0.25
 --- !u!136 &1755183903
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -11355,7 +11437,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResourcePickup
   resourceValue: 1
+  chargeBonus: 8
   rotationSpeed: 90
+  bobHeight: 0.15
+  bobSpeed: 2
 --- !u!1 &1887133760
 GameObject:
   m_ObjectHideFlags: 0
@@ -12362,3 +12447,4 @@ SceneRoots:
   - {fileID: 318167361}
   - {fileID: 875264837}
   - {fileID: 797543012}
+  - {fileID: 30892178}
