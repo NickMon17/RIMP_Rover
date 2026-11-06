@@ -1,0 +1,18 @@
+# Единые настройки редакторов (Visual Studio, Rider, VS Code) на Windows и macOS.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+# UTF-8 с BOM: Visual Studio на Windows гарантированно не спутает с Windows-1251.
+[*.cs]
+charset = utf-8-bom
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+[*.{md,json,asmdef,inputactions}]
+indent_style = space
+trim_trailing_whitespace = true

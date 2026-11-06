@@ -1,0 +1,41 @@
+# Одинаковые файлы на Windows и macOS:
+# в репозитории и в рабочей папке всегда LF, независимо от core.autocrlf.
+* text=auto eol=lf
+
+# Код и тексты
+*.cs        text eol=lf diff=csharp
+*.shader    text eol=lf
+*.hlsl      text eol=lf
+*.json      text eol=lf
+*.inputactions text eol=lf
+*.asmdef    text eol=lf
+*.md        text eol=lf
+
+# Unity YAML (Asset Serialization = Force Text)
+*.unity     text eol=lf merge=unityyamlmerge
+*.prefab    text eol=lf merge=unityyamlmerge
+*.asset     text eol=lf merge=unityyamlmerge
+*.mat       text eol=lf merge=unityyamlmerge
+*.anim      text eol=lf merge=unityyamlmerge
+*.controller text eol=lf merge=unityyamlmerge
+*.meta      text eol=lf
+
+# Бинарные файлы — никогда не трогать окончания строк
+*.fbx   binary
+*.glb   binary
+*.gltf  binary
+*.obj   binary
+*.blend binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.tga   binary
+*.psd   binary
+*.exr   binary
+*.hdr   binary
+*.ttf   binary
+*.otf   binary
+*.wav   binary
+*.mp3   binary
+*.ogg   binary
+*.mp4   binary
