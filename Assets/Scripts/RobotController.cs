@@ -58,6 +58,7 @@ public class RobotController : MonoBehaviour
 
     private Rigidbody rb;
     private Collider bodyCollider;
+    private RoverScissors scissors;
 
     private Vector2 moveInput;
     private bool brakeInput;
@@ -333,9 +334,16 @@ public class RobotController : MonoBehaviour
 
         resourcesCollected -= resourceCost;
         canBreakObstacles = true;
+        scissors = RoverScissors.Install(transform, bodyCollider);
 
         Debug.Log("Улучшение получено! Разрушение препятствий разблокировано. Осталось ресурсов: " + resourcesCollected);
         return UpgradeResult.Activated;
+    }
+
+    public void PlayScissorsCut()
+    {
+        if (scissors != null)
+            scissors.PlayCut();
     }
 
     public void RegisterObstacleBroken()

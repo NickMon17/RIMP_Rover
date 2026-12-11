@@ -1,0 +1,7 @@
+# Material names are remapped to URP materials in the Unity importer.
+newmtl Graphite
+Kd 0.105 0.14 0.17
+newmtl Amber
+Kd 1.0 0.79 0.13
+newmtl BladeSteel
+Kd 0.66 0.76 0.84

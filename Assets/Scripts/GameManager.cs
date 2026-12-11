@@ -262,8 +262,13 @@ public class GameManager : MonoBehaviour
         }
 
         FocusInteractable(closest);
-        if (closest != null && GameInput.InteractPressed)
-            closest.Interact(Robot);
+        if (GameInput.InteractPressed)
+        {
+            // Лезвия срабатывают на кнопку даже без доступной цели.
+            Robot.PlayScissorsCut();
+            if (closest != null)
+                closest.Interact(Robot);
+        }
     }
 
     private void FocusInteractable(LevelInteractable target)
