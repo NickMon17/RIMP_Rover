@@ -1,7 +1,7 @@
 ﻿using UnityEngine;
 
-/// <summary>Модуль разрушения препятствий: покупается за ресурсы при въезде в зону.</summary>
-public class UpgradePickup : MonoBehaviour
+/// <summary>Модуль разрушения препятствий: устанавливается по кнопке за собранные ресурсы.</summary>
+public class UpgradePickup : LevelInteractable
 {
     [SerializeField] private int requiredResources = 3;
     [SerializeField] private float rotationSpeed = 90f;
@@ -9,26 +9,23 @@ public class UpgradePickup : MonoBehaviour
     private bool used;
 
     public int RequiredResources => requiredResources;
+    public override string InteractionLabel => $"Установить модуль · {requiredResources} ресурса";
 
     private void Update()
     {
         transform.Rotate(0f, rotationSpeed * Time.deltaTime, 0f, Space.World);
     }
 
-    private void OnTriggerEnter(Collider other)
+    public override void Interact(RobotController robot)
     {
         if (used)
-            return;
-
-        RobotController robot = other.GetComponentInParent<RobotController>();
-        if (robot == null || !robot.ControlsEnabled)
             return;
 
         switch (robot.TryActivateObstacleBreaking(requiredResources))
         {
             case RobotController.UpgradeResult.Activated:
                 used = true;
-                GameManager.Notify("Модуль разрушения установлен! Теперь завалы можно таранить", NoticeKind.Good);
+                GameManager.Notify("Модуль установлен. Теперь завалы можно убрать по F", NoticeKind.Good);
                 Destroy(gameObject);
                 break;
 

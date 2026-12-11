@@ -25,6 +25,7 @@ public static class GameInput
     private static InputAction recenter;
     private static InputAction orbit;
     private static InputAction click;
+    private static InputAction interact;
 
     /// <summary>Газ/тормоз (y) и поворот (x), каждая ось от -1 до 1.</summary>
     public static Vector2 Move { get { Ensure(); return move.ReadValue<Vector2>(); } }
@@ -60,6 +61,7 @@ public static class GameInput
     public static bool HelpPressed { get { Ensure(); return help.WasPressedThisFrame(); } }
     public static bool RecenterPressed { get { Ensure(); return recenter.WasPressedThisFrame(); } }
     public static bool ClickPressed { get { Ensure(); return click.WasPressedThisFrame(); } }
+    public static bool InteractPressed { get { Ensure(); return interact.WasPressedThisFrame(); } }
 
     // Сброс статики нужен, если в проекте отключена перезагрузка домена (Enter Play Mode Options).
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -131,6 +133,8 @@ public static class GameInput
 
         orbit = map.AddAction("Orbit", InputActionType.Button, "<Mouse>/rightButton");
         click = map.AddAction("Click", InputActionType.Button, "<Mouse>/leftButton");
+        interact = map.AddAction("Interact", InputActionType.Button, "<Keyboard>/f");
+        interact.AddBinding("<Gamepad>/buttonWest");
 
         map.Enable();
     }

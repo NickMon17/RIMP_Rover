@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-/// <summary>Точка доставки. При въезде робота уровень завершается победой.</summary>
+/// <summary>Точка автоматической доставки в старых сценах, где ещё нет подъездной двери.</summary>
 public class FinishZone : MonoBehaviour
 {
     [SerializeField, Tooltip("Адрес, который показывается в задании")]
@@ -29,7 +29,7 @@ public class FinishZone : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (finished)
+        if (finished || (GameManager.Instance != null && GameManager.Instance.DeliveryDoor != null))
             return;
 
         RobotController robot = other.GetComponentInParent<RobotController>();

@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 #if UNITY_EDITOR
 using UnityEditor.SceneManagement;
@@ -35,6 +36,9 @@ public class GameManager : MonoBehaviour
     [SerializeField, Tooltip("0 — случайный номер при каждом запуске")]
     private int orderNumber = 0;
 
+    [SerializeField, Tooltip("Подъезд, в который нужно доставить заказ")]
+    private EntranceDoor deliveryDoor = null;
+
     [Header("Оценка доставки (звёзды)")]
     [SerializeField, Tooltip("Успеть за это время — вторая звезда, с")]
     private float targetTime = 90f;
@@ -57,6 +61,9 @@ public class GameManager : MonoBehaviour
     private bool newRecord;
     private int stars;
     private string resultReason;
+    private Collider robotCollider;
+    private LevelInteractable[] interactables;
+    private LevelInteractable focusedInteractable;
 
     public static GameManager Instance { get; private set; }
 
@@ -64,6 +71,12 @@ public class GameManager : MonoBehaviour
     public RobotController Robot { get; private set; }
     public FinishZone Destination { get; private set; }
     public UpgradePickup Upgrade { get; private set; }
+    public EntranceDoor DeliveryDoor => deliveryDoor;
+    public bool HasDestination => deliveryDoor != null || Destination != null;
+    public string DeliveryAddress => deliveryDoor != null ? deliveryDoor.Address :
+        Destination != null ? Destination.DestinationName : "—";
+    public Vector3 DeliveryMarkerPosition => deliveryDoor != null ? deliveryDoor.MarkerPosition :
+        Destination != null ? Destination.MarkerPosition : Vector3.zero;
 
     public string OrderName => orderName;
     public int OrderNumber => orderNumber;
@@ -131,6 +144,7 @@ public class GameManager : MonoBehaviour
         Robot = FindAnyObjectByType<RobotController>();
         Destination = FindAnyObjectByType<FinishZone>();
         Upgrade = FindAnyObjectByType<UpgradePickup>();
+        interactables = FindObjectsByType<LevelInteractable>();
 
         if (orderNumber <= 0)
             orderNumber = Random.Range(1000, 10000);
@@ -139,6 +153,7 @@ public class GameManager : MonoBehaviour
 
         if (Robot != null)
         {
+            robotCollider = Robot.GetComponent<Collider>();
             Robot.ChargeDepleted += OnChargeDepleted;
             Robot.LowCharge += OnLowCharge;
         }
@@ -147,8 +162,8 @@ public class GameManager : MonoBehaviour
             Debug.LogWarning("GameManager: на сцене нет RobotController.");
         }
 
-        if (Destination == null)
-            Debug.LogWarning("GameManager: на сцене нет FinishZone — доставлять некуда.");
+        if (!HasDestination)
+            Debug.LogWarning("GameManager: не задан адрес доставки.");
 
         hud = GetComponent<GameHUD>();
         if (hud == null)
@@ -161,8 +176,7 @@ public class GameManager : MonoBehaviour
     {
         SetCursorLocked(true);
 
-        string address = Destination != null ? Destination.DestinationName : "точку финиша";
-        Notify($"Новый заказ №{orderNumber}: доставьте по адресу {address}");
+        Notify($"Новый заказ №{orderNumber}: доставьте по адресу {DeliveryAddress}");
     }
 
     private void OnDestroy()
@@ -212,7 +226,12 @@ public class GameManager : MonoBehaviour
         elapsedTime += Time.deltaTime;
 
         if (Robot != null && Robot.transform.position.y < fallHeight)
+        {
             Lose("Робот упал с карты");
+            return;
+        }
+
+        UpdateInteraction();
 
         // Клик по окну игры снова прячет курсор (например, после Esc в редакторе).
         if (lockCursor && Cursor.lockState != CursorLockMode.Locked && GameInput.ClickPressed)
@@ -221,13 +240,55 @@ public class GameManager : MonoBehaviour
 
     // ---------- Игровые события ----------
 
-    /// <summary>Вызывается из FinishZone, когда робот доехал до адреса.</summary>
-    public void CompleteDelivery()
+    private void UpdateInteraction()
+    {
+        if (Robot == null || !Robot.ControlsEnabled)
+        {
+            FocusInteractable(null);
+            return;
+        }
+
+        // Начинаем луч внутри корпуса и выбираем единственную ближайшую видимую цель.
+        Vector3 origin = robotCollider != null ? robotCollider.bounds.center : Robot.transform.position;
+        LevelInteractable closest = null;
+        float closestDistance = float.PositiveInfinity;
+        foreach (LevelInteractable candidate in interactables)
+        {
+            if (candidate == null || !candidate.TryGetDistance(origin, out float distance) || distance >= closestDistance)
+                continue;
+
+            closest = candidate;
+            closestDistance = distance;
+        }
+
+        FocusInteractable(closest);
+        if (closest != null && GameInput.InteractPressed)
+            closest.Interact(Robot);
+    }
+
+    private void FocusInteractable(LevelInteractable target)
+    {
+        if (ReferenceEquals(target, focusedInteractable))
+            return;
+
+        if (focusedInteractable != null)
+            focusedInteractable.SetHighlighted(false);
+
+        focusedInteractable = target;
+        if (target != null)
+            target.SetHighlighted(true);
+
+        hud.SetInteractionTarget(target);
+    }
+
+    /// <summary>Фиксирует результат доставки и останавливает управление роботом.</summary>
+    public void CompleteDelivery(float resultDelay = 0f)
     {
         if (State != GameState.Playing)
             return;
 
         State = GameState.Won;
+        FocusInteractable(null);
         resultReason = "Заказ доставлен";
 
         if (Robot != null)
@@ -248,9 +309,19 @@ public class GameManager : MonoBehaviour
         }
 
         SetCursorLocked(false);
-        hud.ShowResult();
+        if (resultDelay > 0f)
+            StartCoroutine(ShowDelayedResult(resultDelay));
+        else
+            hud.ShowResult();
 
         Debug.Log($"Заказ доставлен за {GameHUD.FormatTime(elapsedTime)}");
+    }
+
+    private IEnumerator ShowDelayedResult(float delay)
+    {
+        // Результат закрывает центр экрана, поэтому сначала даём двери открыться.
+        yield return new WaitForSeconds(delay);
+        hud.ShowResult();
     }
 
     public void Lose(string reason)
@@ -259,6 +330,7 @@ public class GameManager : MonoBehaviour
             return;
 
         State = GameState.Lost;
+        FocusInteractable(null);
         resultReason = reason;
 
         if (Robot != null)
@@ -275,6 +347,7 @@ public class GameManager : MonoBehaviour
         if (paused && State == GameState.Playing)
         {
             State = GameState.Paused;
+            FocusInteractable(null);
             Time.timeScale = 0f;
             SetCursorLocked(false);
             hud.ShowPause();

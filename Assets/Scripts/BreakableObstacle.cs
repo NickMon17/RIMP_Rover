@@ -1,26 +1,24 @@
 ﻿using System.Collections;
 using UnityEngine;
 
-/// <summary>Завал, который робот ломает тараном после установки модуля разрушения.</summary>
-public class BreakableObstacle : MonoBehaviour
+/// <summary>Завал, который робот убирает по кнопке после установки модуля разрушения.</summary>
+public class BreakableObstacle : LevelInteractable
 {
     [SerializeField, Tooltip("Длительность анимации разрушения, с")]
     private float breakDuration = 0.25f;
 
     private bool broken;
 
-    private void OnCollisionEnter(Collision collision)
+    public override string InteractionLabel => "Убрать завал";
+
+    public override void Interact(RobotController robot)
     {
         if (broken)
             return;
 
-        RobotController robot = collision.collider.GetComponentInParent<RobotController>();
-        if (robot == null)
-            return;
-
         if (!robot.CanBreakObstacles)
         {
-            GameManager.Notify("Завал не проехать: нужен модуль разрушения", NoticeKind.Warning);
+            GameManager.Notify("Чтобы убрать завал, установите модуль разрушения", NoticeKind.Warning);
             return;
         }
 
@@ -31,7 +29,7 @@ public class BreakableObstacle : MonoBehaviour
         foreach (Collider c in GetComponentsInChildren<Collider>())
             c.enabled = false;
 
-        GameManager.Notify("Препятствие разрушено!", NoticeKind.Good);
+        GameManager.Notify("Проход освобождён", NoticeKind.Good);
         StartCoroutine(BreakRoutine());
     }
 

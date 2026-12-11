@@ -14,6 +14,7 @@ using UnityEngine.UI;
 /// метка-указатель на адрес доставки, всплывающие сообщения, подсказка по управлению,
 /// окна паузы, победы и поражения.
 /// </summary>
+[DefaultExecutionOrder(100)]
 public class GameHUD : MonoBehaviour
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -56,6 +57,9 @@ public class GameHUD : MonoBehaviour
 
     private RectTransform objectivePanel;
     private TextMeshProUGUI objectiveText;
+    private LevelInteractable interactionTarget;
+    private RectTransform interactionPanel;
+    private TextMeshProUGUI interactionText;
     private int lastObjectiveKey = -1;
 
     private TextMeshProUGUI timerText;
@@ -124,6 +128,7 @@ public class GameHUD : MonoBehaviour
         BuildStatus();
         BuildMarker();
         BuildToasts();
+        BuildInteractionPrompt();
         BuildHelp();
         BuildOverlay();
     }
@@ -205,6 +210,32 @@ public class GameHUD : MonoBehaviour
         Place(toastArea, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(1000f, 300f));
     }
 
+    private void BuildInteractionPrompt()
+    {
+        interactionPanel = NewImage("Interaction", root, PanelSprite, PanelLightColor).rectTransform;
+        Place(interactionPanel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(420f, 66f));
+
+        RectTransform key = NewImage("Key", interactionPanel, PanelSprite, AccentColor).rectTransform;
+        Place(key, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(50f, 46f));
+        TextMeshProUGUI keyText = NewText("F", key, 29f, DarkTextColor, TextAlignmentOptions.Center, FontStyles.Bold);
+        Stretch(keyText.rectTransform, 0f, 0f, 0f, 0f);
+        keyText.text = "F";
+
+        interactionText = NewText("Action", interactionPanel, 25f, Color.white, TextAlignmentOptions.Left);
+        Stretch(interactionText.rectTransform, 74f, 12f, 4f, 4f);
+        interactionPanel.gameObject.SetActive(false);
+    }
+
+    /// <summary>Показывает действие для той же цели, с которой сработает клавиша F.</summary>
+    public void SetInteractionTarget(LevelInteractable target)
+    {
+        interactionTarget = target;
+        if (target != null)
+            interactionText.text = target.InteractionLabel;
+
+        interactionPanel.gameObject.SetActive(target != null);
+    }
+
     private void BuildHelp()
     {
         Image panel = NewImage("Help", root, PanelSprite, PanelColor);
@@ -220,6 +251,7 @@ public class GameHUD : MonoBehaviour
             "<b>W / S</b>  или  <b>↑ / ↓</b> — вперёд / назад\n" +
             "<b>A / D</b>  или  <b>← / →</b> — поворот\n" +
             "<b>Пробел</b> — тормоз\n" +
+            "<b>F</b> — взаимодействовать\n" +
             "<b>Мышь</b> — обзор,  <b>колесо</b> — зум,  <b>C</b> — камера за робота\n" +
             "<b>R</b> — заново   <b>Esc</b> — пауза\n" +
             $"<color={DimHex}><b>H</b> — скрыть подсказку</color>";
@@ -347,6 +379,31 @@ public class GameHUD : MonoBehaviour
         UpdateOverlay(dt);
     }
 
+    private void LateUpdate()
+    {
+        if (interactionTarget == null || !interactionPanel.gameObject.activeSelf)
+            return;
+
+        // Если объект за кадром, подсказка остаётся внизу экрана.
+        Rect viewport = root.rect;
+        Vector2 position = new Vector2(0f, viewport.yMin + 78f);
+        if (cam != null)
+        {
+            Vector3 screenPoint = cam.WorldToViewportPoint(interactionTarget.InteractionPromptPosition);
+            if (screenPoint.z > 0f && screenPoint.x >= 0f && screenPoint.x <= 1f &&
+                screenPoint.y >= 0f && screenPoint.y <= 1f)
+            {
+                float margin = interactionPanel.rect.width * 0.5f + 12f;
+                position.x = Mathf.Clamp(Mathf.Lerp(viewport.xMin, viewport.xMax, screenPoint.x),
+                    viewport.xMin + margin, viewport.xMax - margin);
+                position.y = Mathf.Clamp(Mathf.Lerp(viewport.yMin, viewport.yMax, screenPoint.y) + 35f,
+                    viewport.yMin + 78f, viewport.yMax - 148f);
+            }
+        }
+
+        interactionPanel.anchoredPosition = position;
+    }
+
     private void UpdateObjective()
     {
         int resources = robot != null ? robot.ResourcesCollected : 0;
@@ -359,7 +416,7 @@ public class GameHUD : MonoBehaviour
             return;
         lastObjectiveKey = key;
 
-        string address = game.Destination != null ? game.Destination.DestinationName : "—";
+        string address = game.DeliveryAddress;
 
         var sb = new System.Text.StringBuilder(256);
         sb.Append($"<size=18><color={AccentHex}><b>ЗАКАЗ №{game.OrderNumber}</b></color></size>\n");
@@ -470,12 +527,15 @@ public class GameHUD : MonoBehaviour
 
     private void UpdateMarker(float dt)
     {
-        bool visible = game.State == GameState.Playing && game.Destination != null && cam != null && robot != null;
+        // Вблизи двери адресную метку заменяет подсказка доставки.
+        bool nearDeliveryDoor = interactionTarget != null && interactionTarget == game.DeliveryDoor;
+        bool visible = game.State == GameState.Playing && game.HasDestination && cam != null && robot != null &&
+                       !nearDeliveryDoor;
         markerGroup.alpha = Mathf.MoveTowards(markerGroup.alpha, visible ? 1f : 0f, dt * 4f);
         if (!visible)
             return;
 
-        Vector3 world = game.Destination.MarkerPosition;
+        Vector3 world = game.DeliveryMarkerPosition;
         Vector3 sp = cam.WorldToScreenPoint(world);
 
         Vector2 center = new Vector2(Screen.width, Screen.height) * 0.5f;
