@@ -261,6 +261,13 @@ public class GameManager : MonoBehaviour
             closestDistance = distance;
         }
 
+        if (!ReferenceEquals(closest, focusedInteractable))
+        {
+            Debug.Log(closest == null
+                ? "Цель взаимодействия: NULL"
+                : "Цель взаимодействия: " + closest.name);
+        }
+
         FocusInteractable(closest);
         if (GameInput.InteractPressed)
         {

@@ -14,6 +14,10 @@ public class EntranceDoor : LevelInteractable
     public Vector3 MarkerPosition => transform.position + Vector3.up * 2.45f;
     public override string InteractionLabel => "Доставить заказ";
 
+    // Дверной коллайдер может быть встроен в физический коллайдер фасада.
+    // Близости к двери достаточно: такая стена не должна запрещать доставку.
+    protected override bool RequiresLineOfSight => false;
+
     public override void Interact(RobotController robot)
     {
         GameManager game = GameManager.Instance;

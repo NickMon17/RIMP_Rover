@@ -37,6 +37,7 @@ public class GameHUD : MonoBehaviour
 
     private const float ToastLife = 3f;
     private const int MaxToasts = 4;
+    private const float FontSizeScale = 1.12f;
 
     private class Toast
     {
@@ -46,6 +47,8 @@ public class GameHUD : MonoBehaviour
         public float Age;
         public float Y;
     }
+
+    private static TMP_FontAsset hudFont;
 
     private GameManager game;
     private RobotController robot;
@@ -804,7 +807,16 @@ public class GameHUD : MonoBehaviour
     {
         RectTransform r = NewRect(name, parent);
         TextMeshProUGUI t = r.gameObject.AddComponent<TextMeshProUGUI>();
-        t.fontSize = size;
+        if (hudFont == null)
+            hudFont = Resources.Load<TMP_FontAsset>("Fonts & Materials/GameHUD_SDF");
+
+        // Отдельный SDF-атлас 2048×2048 содержит кириллицу и символы HUD,
+        // поэтому русский текст не переключается на резервный атлас 512×512.
+        if (hudFont != null)
+            t.font = hudFont;
+
+        // Небольшой запас размера помогает мелким подписям в оконном режиме.
+        t.fontSize = size * FontSizeScale;
         t.color = color;
         t.alignment = alignment;
         t.fontStyle = style;

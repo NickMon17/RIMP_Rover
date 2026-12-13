@@ -12,8 +12,12 @@ public abstract class LevelInteractable : MonoBehaviour
 
     private Collider interactionCollider;
     private List<MeshRenderer> outlines;
+    private readonly List<MeshRenderer> highlightRenderers = new List<MeshRenderer>();
+    private readonly List<MaterialPropertyBlock> highlightProperties = new List<MaterialPropertyBlock>();
 
     public abstract string InteractionLabel { get; }
+    protected virtual bool RequiresLineOfSight => true;
+
     public Vector3 InteractionPromptPosition
     {
         get
@@ -26,6 +30,15 @@ public abstract class LevelInteractable : MonoBehaviour
     protected virtual void Awake()
     {
         interactionCollider = GetComponent<Collider>();
+
+        // У импортированной модели двери уже есть MeshCollider, а для взаимодействия
+        // добавлен BoxCollider. GetComponent<Collider>() мог выбрать не тот коллайдер.
+        if (interactionCollider is MeshCollider meshCollider && !meshCollider.convex)
+        {
+            BoxCollider boxCollider = GetComponent<BoxCollider>();
+            if (boxCollider != null)
+                interactionCollider = boxCollider;
+        }
     }
 
     private void OnDisable()
@@ -39,13 +52,20 @@ public abstract class LevelInteractable : MonoBehaviour
         if (!isActiveAndEnabled || interactionCollider == null || !interactionCollider.enabled)
             return false;
 
-        Vector3 offset = interactionCollider.ClosestPoint(origin) - origin;
+        // ClosestPoint не рассчитывает поверхность невыпуклого MeshCollider и может
+        // вернуть origin из любой точки карты. Тогда объект получает дистанцию 0 и
+        // вечно перехватывает F. Для таких моделей достаточно дистанции до границ.
+        Vector3 closestPoint = interactionCollider is MeshCollider mesh && !mesh.convex
+            ? interactionCollider.bounds.ClosestPoint(origin)
+            : interactionCollider.ClosestPoint(origin);
+        Vector3 offset = closestPoint - origin;
         distance = offset.magnitude;
         if (distance > interactionRange)
             return false;
 
-        // Триггеры ресурсов и дверей не загораживают цель. Стены и завалы загораживают.
-        if (distance < 0.01f)
+        // Триггеры ресурсов не загораживают цель. Стены и завалы загораживают,
+        // если конкретному типу объекта нужна прямая видимость.
+        if (!RequiresLineOfSight || distance < 0.01f)
             return true;
 
         bool obstructed = Physics.Raycast(origin, offset / distance, out RaycastHit hit, distance,
@@ -64,6 +84,14 @@ public abstract class LevelInteractable : MonoBehaviour
         foreach (MeshRenderer outline in outlines)
             if (outline != null)
                 outline.enabled = highlighted;
+
+        // Контур на открытых или очень тонких импортированных мешах может пропадать.
+        // Небольшой оттенок исходного материала делает выделение заметным в любом случае.
+        for (int i = 0; i < highlightRenderers.Count; i++)
+        {
+            if (highlightRenderers[i] != null)
+                highlightRenderers[i].SetPropertyBlock(highlighted ? highlightProperties[i] : null);
+        }
     }
 
     private void CreateOutlines()
@@ -80,6 +108,24 @@ public abstract class LevelInteractable : MonoBehaviour
             Mesh mesh = source.sharedMesh;
             if (mesh == null || !source.TryGetComponent(out MeshRenderer sourceRenderer) || !sourceRenderer.enabled)
                 continue;
+
+            Color baseColor = Color.white;
+            Material sourceMaterial = sourceRenderer.sharedMaterial;
+            if (sourceMaterial != null)
+            {
+                if (sourceMaterial.HasProperty("_BaseColor"))
+                    baseColor = sourceMaterial.GetColor("_BaseColor");
+                else if (sourceMaterial.HasProperty("_Color"))
+                    baseColor = sourceMaterial.GetColor("_Color");
+            }
+
+            Color tint = Color.Lerp(baseColor, new Color(0.25f, 0.9f, 1f, baseColor.a), 0.4f);
+            tint.a = baseColor.a;
+            var properties = new MaterialPropertyBlock();
+            properties.SetColor("_BaseColor", tint);
+            properties.SetColor("_Color", tint);
+            highlightRenderers.Add(sourceRenderer);
+            highlightProperties.Add(properties);
 
             // Дочерняя оболочка повторяет движение меша. Толщина считается в метрах.
             Vector3 extents = Vector3.Scale(mesh.bounds.extents, source.transform.lossyScale);
