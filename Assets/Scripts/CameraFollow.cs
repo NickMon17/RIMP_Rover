@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// Камера от третьего лица: вращение мышью/стиком, зум колесом, плавное следование
@@ -95,8 +96,18 @@ public class CameraFollow : MonoBehaviour
         robotRoot = robot != null ? robot.transform : target.root;
 
         Camera cam = GetComponent<Camera>();
-        if (cam != null && cam.nearClipPlane > 0.1f)
-            cam.nearClipPlane = 0.1f;
+        if (cam != null)
+        {
+            if (cam.nearClipPlane > 0.1f)
+                cam.nearClipPlane = 0.1f;
+
+            // SMAA сглаживает края моделей, тонкие детали и мелкие элементы сцены.
+            if (cam.TryGetComponent(out UniversalAdditionalCameraData cameraData))
+            {
+                cameraData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+                cameraData.antialiasingQuality = AntialiasingQuality.High;
+            }
+        }
 
         targetDistance = Mathf.Clamp(distance, minDistance, maxDistance);
         currentDistance = targetDistance;
